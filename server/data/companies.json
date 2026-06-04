@@ -30,5 +30,13 @@
     "soldProducts": 5,
     "remainingProducts": 5,
     "totalProducts": 10
+  },
+  {
+    "id": 1779775402793,
+    "dateTime": "5/26/2026, 11:33:22 AM",
+    "companyName": "Qweez technology",
+    "soldProducts": 30,
+    "remainingProducts": 20,
+    "totalProducts": 50
   }
 ]
