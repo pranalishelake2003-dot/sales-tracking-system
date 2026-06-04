@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Remaining Products</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f7fb;
+padding:30px;
+}
+
+.box{
+background:white;
+padding:25px;
+border-radius:10px;
+max-width:1100px;
+margin:auto;
+}
+
+.top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+.clock{
+background:#2563eb;
+color:white;
+padding:10px 20px;
+border-radius:10px;
+font-weight:bold;
+}
+
+h1{
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-bottom:15px;
+border:1px solid #ccc;
+border-radius:5px;
+}
+
+button{
+padding:12px 20px;
+background:#2563eb;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+font-size:16px;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+/* ================= TABLE ================= */
+
+.table-box{
+margin-top:30px;
+overflow-x:auto;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
+
+table th{
+background:#2563eb;
+color:white;
+padding:12px;
+text-align:left;
+}
+
+table td{
+padding:12px;
+border-bottom:1px solid #ddd;
+}
+
+.delete-btn{
+background:red;
+color:white;
+border:none;
+padding:8px 14px;
+border-radius:5px;
+cursor:pointer;
+}
+
+.delete-btn:hover{
+background:darkred;
+}
+
+.no-data{
+text-align:center;
+padding:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<!-- ================= TOP ================= -->
+
+<div class="top">
+
+<h1>Remaining Products</h1>
+
+<div style="display:flex;align-items:center;gap:12px;">
+  <div class="clock" id="dateTime"></div>
+  <div id="userBadge" style="background:#f1f5f9;color:#334155;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;"></div>
+  <button type="button" onclick="stsLogout()" style="background:#ef4444;padding:10px 14px;font-size:13px;">
+    Logout
+  </button>
+</div>
+
+</div>
+
+<!-- ================= FORM ================= -->
+
+<input
+type="text"
+id="companyName"
+placeholder="Company Name">
+
+<input
+type="number"
+id="soldProducts"
+placeholder="Sold Products">
+
+<input
+type="number"
+id="totalProducts"
+placeholder="Total Products">
+
+<button onclick="saveData()">
+Save Data
+</button>
+
+<!-- ================= TABLE ================= -->
+
+<div class="table-box">
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>ID</th>
+
+<th>Date & Time</th>
+
+<th>Company Name</th>
+
+<th>Sold Products</th>
+
+<th>Remaining Products</th>
+
+<th>Total Products</th>
+
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody id="tableBody">
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+/* ============================================================
+   AUTH GUARD: only managers and company accounts may view this page.
+   ============================================================ */
+(function authGuard(){
+  let user = null;
+  try{
+    user = JSON.parse(sessionStorage.getItem("stsUser") || "null");
+  }catch(_err){ user = null; }
+
+  if(!user || !user.email){
+    window.location.replace("../Login/loginPage.html");
+    return;
+  }
+  if(user.role === "employee"){
+    window.location.replace("../Emplyoees/EmployeesDashboard.html");
+    return;
+  }
+})();
+
+function stsLogout(){
+  sessionStorage.removeItem("stsUser");
+  sessionStorage.removeItem("employeeId");
+  sessionStorage.removeItem("employeeName");
+  window.location.replace("../Login/loginPage.html");
+}
+
+/* ================= USER BADGE + COMPANY PREFILL ================= */
+(function applyUserContext(){
+  let user = null;
+  try{
+    user = JSON.parse(sessionStorage.getItem("stsUser") || "null");
+  }catch(_err){ user = null; }
+  if(!user) return;
+
+  const badge = document.getElementById("userBadge");
+  if(badge){
+    const roleLabel = user.role === "company" ? "Company" : "Manager";
+    badge.textContent = roleLabel + ": " + (user.name || user.email);
+  }
+
+  if(user.role === "company" && user.companyName){
+    const el = document.getElementById("companyName");
+    if(el){
+      el.value = user.companyName;
+      el.readOnly = true;
+      el.style.background = "#eef2ff";
+      el.title = "Locked to your company account";
+    }
+  }
+})();
+
+/* ================= REAL TIME CLOCK ================= */
+
+function updateClock(){
+
+const now = new Date();
+
+document.getElementById(
+"dateTime"
+).innerHTML =
+now.toLocaleString();
+
+}
+
+updateClock();
+
+setInterval(updateClock,1000);
+
+/* ================= STORAGE ================= */
+
+let companies =
+JSON.parse(
+localStorage.getItem("companies")
+) || [];
+
+(function applyCompanyQueryPrefill(){
+try{
+const params = new URLSearchParams(window.location.search);
+const cn = params.get("companyName");
+if(!cn) return;
+const el = document.getElementById("companyName");
+if(el && !String(el.value || "").trim()) el.value = cn;
+}catch(_err){}
+})();
+
+/* ================= SAVE DATA ================= */
+
+function saveData(){
+
+const companyName =
+document.getElementById(
+"companyName"
+).value;
+
+const soldProducts =
+Number(
+document.getElementById(
+"soldProducts"
+).value
+);
+
+const totalProducts =
+Number(
+document.getElementById(
+"totalProducts"
+).value
+);
+
+if(
+!companyName ||
+!totalProducts
+){
+
+alert("Please fill all fields");
+
+return;
+
+}
+
+const remainingProducts =
+totalProducts - soldProducts;
+
+/* CURRENT DATE TIME */
+
+const currentDateTime =
+new Date().toLocaleString();
+
+/* ================= NEW DATA ================= */
+
+const newCompany = {
+
+id: Date.now(),
+
+dateTime: currentDateTime,
+
+companyName,
+
+soldProducts,
+
+remainingProducts,
+
+totalProducts
+
+};
+
+/* ================= PUSH ================= */
+
+companies.push(newCompany);
+
+/* ================= SAVE ================= */
+
+localStorage.setItem(
+"companies",
+JSON.stringify(companies)
+);
+
+/* ================= TABLE REFRESH ================= */
+
+renderTable();
+
+/* ================= CLEAR ================= */
+
+document.getElementById(
+"companyName"
+).value = "";
+
+document.getElementById(
+"soldProducts"
+).value = "";
+
+document.getElementById(
+"totalProducts"
+).value = "";
+
+}
+
+/* ================= RENDER TABLE ================= */
+
+function renderTable(){
+
+const tableBody =
+document.getElementById(
+"tableBody"
+);
+
+tableBody.innerHTML = "";
+
+if(companies.length === 0){
+
+tableBody.innerHTML = `
+<tr>
+
+<td colspan="7"
+class="no-data">
+
+No Data Found
+
+</td>
+
+</tr>
+`;
+
+return;
+
+}
+
+companies.forEach((company)=>{
+
+tableBody.innerHTML += `
+
+<tr>
+
+<td>${company.id}</td>
+
+<td>${company.dateTime}</td>
+
+<td>${company.companyName}</td>
+
+<td>${company.soldProducts}</td>
+
+<td>${company.remainingProducts}</td>
+
+<td>${company.totalProducts}</td>
+
+<td>
+
+<button
+class="delete-btn"
+onclick="deleteData(${company.id})">
+
+Delete
+
+</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+}
+
+/* ================= DELETE ================= */
+
+function deleteData(id){
+
+companies =
+companies.filter(
+(company)=>
+company.id !== id
+);
+
+/* SAVE */
+
+localStorage.setItem(
+"companies",
+JSON.stringify(companies)
+);
+
+/* REFRESH */
+
+renderTable();
+
+}
+
+
+renderTable();
+
+</script>
+
+</body>
+</html>

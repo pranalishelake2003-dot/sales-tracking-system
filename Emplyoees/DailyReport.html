@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Report</title>
+
+<style>
+
+/* BACKGROUND */
+body{
+    margin:0;
+    font-family:Poppins,sans-serif;
+    background:linear-gradient(135deg,#e0e7ff,#f1f5f9);
+    padding:20px;
+}
+
+/* WRAPPER */
+.wrapper{
+    max-width:900px;
+    margin:auto;
+}
+
+/* CARD */
+.container, .excel-box{
+    background:#fff;
+    padding:16px;
+    border-radius:14px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.08);
+    margin-bottom:15px;
+    transition:0.3s;
+}
+
+.container:hover,
+.excel-box:hover{
+    transform:scale(1.01);
+}
+
+/* TITLE */
+h2, h3{
+    text-align:center;
+    color:#111827;
+}
+
+/* INPUTS */
+input,select,textarea{
+    width:100%;
+    padding:9px;
+    margin-top:8px;
+    border:1px solid #d1d5db;
+    border-radius:8px;
+    outline:none;
+}
+
+input:focus,select:focus,textarea:focus{
+    border-color:#2563eb;
+    box-shadow:0 0 5px rgba(37,99,235,0.3);
+}
+
+textarea{
+    height:70px;
+}
+
+/* BUTTON */
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#1d4ed8;
+    transform:scale(1.02);
+}
+
+/* TABLE SCROLL (VERTICAL) */
+.table-wrapper{
+    max-height:250px;
+    overflow-y:auto;
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+}
+
+/* STICKY HEADER */
+th{
+    position:sticky;
+    top:0;
+    background:#2563eb;
+    color:white;
+    padding:10px;
+    font-size:13px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+td{
+    padding:8px;
+    text-align:center;
+    border-bottom:1px solid #eee;
+    font-size:13px;
+}
+
+/* NO DATA */
+.no-data{
+    text-align:center;
+    padding:10px;
+    color:gray;
+}
+
+/* DOWNLOAD BUTTON SMALL */
+.download-btn{
+    width:140px;
+    padding:7px;
+    font-size:12px;
+    margin-top:10px;
+    background:#16a34a;
+    border-radius:6px;
+}
+
+.download-btn:hover{
+    background:#15803d;
+    transform:scale(1.05);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<!-- FORM -->
+<div class="container">
+
+<h2>Daily Report</h2>
+
+<input id="dateTime" type="datetime-local">
+<input id="location" placeholder="Location">
+
+<select id="product">
+    <option value="">Select Product</option>
+    <option>Product A</option>
+    <option>Product B</option>
+</select>
+
+<input id="quantity" type="number" placeholder="Quantity">
+<input id="sales" type="number" placeholder="Sales">
+<textarea id="notes" placeholder="Notes"></textarea>
+
+<button onclick="addReport()">Submit</button>
+
+</div>
+
+<!-- TABLE -->
+<div class="excel-box">
+
+<h3>Excel Sheet</h3>
+
+<div class="table-wrapper">
+
+<table>
+<thead>
+<tr>
+<th>Employee</th>
+<th>Date</th>
+<th>Location</th>
+<th>Product</th>
+<th>Qty</th>
+<th>Sales</th>
+<th>Notes</th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+
+</table>
+
+</div>
+
+<!-- DOWNLOAD -->
+<button class="download-btn" onclick="downloadExcel()">
+⬇ Download
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("employeeReports")) || [];
+
+/* LOAD ON OPEN */
+window.onload = function(){
+    render();
+};
+
+/* ADD REPORT */
+function addReport(){
+
+    const obj = {
+        employeeName:"Employee",
+        dateTime:document.getElementById("dateTime").value,
+        location:document.getElementById("location").value,
+        product:document.getElementById("product").value,
+        quantity:document.getElementById("quantity").value,
+        sales:document.getElementById("sales").value,
+        notes:document.getElementById("notes").value
+    };
+
+    data.push(obj);
+
+    localStorage.setItem("employeeReports", JSON.stringify(data));
+
+    render();
+
+    alert("Report Added Successfully");
+}
+
+/* RENDER TABLE */
+function render(){
+
+    let html = "";
+
+    if(data.length === 0){
+        html = `<tr><td colspan="7" class="no-data">No Reports Found</td></tr>`;
+    }
+    else{
+        data.forEach(r=>{
+            html += `
+            <tr>
+                <td>${r.employeeName}</td>
+                <td>${r.dateTime}</td>
+                <td>${r.location}</td>
+                <td>${r.product}</td>
+                <td>${r.quantity}</td>
+                <td>${r.sales}</td>
+                <td>${r.notes}</td>
+            </tr>`;
+        });
+    }
+
+    document.getElementById("tableBody").innerHTML = html;
+}
+
+/* FORCE DOWNLOAD CSV */
+function downloadExcel(){
+
+    if(data.length === 0){
+        alert("No data to download");
+        return;
+    }
+
+    let csv = "Employee,Date,Location,Product,Qty,Sales,Notes\n";
+
+    data.forEach(r=>{
+        csv += `${r.employeeName},${r.dateTime},${r.location},${r.product},${r.quantity},${r.sales},${r.notes}\n`;
+    });
+
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Daily_Report.csv";
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+</script>
+
+</body>
+</html>
